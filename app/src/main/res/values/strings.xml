@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">SprintDock</string>
+    <string name="tagline">Real-time sprints, team chat &amp; Drive docs</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_dashboard">Sprints</string>
+    <string name="nav_tasks">Tasks</string>
+    <string name="nav_messages">Messages</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sync_live">Live Synced</string>
+    <string name="sync_offline">Offline Mode</string>
+    <string name="sync_pending">Sync Pending</string>
+    <string name="drive_connected">Drive Connected</string>
+    <string name="drive_connect">Connect Google Drive</string>
+    <string name="add_photo">Add Photo</string>
+    <string name="add_video">Add Video</string>
+    <string name="create_list">New List</string>
+    <string name="create_task">New Task</string>
+    <string name="create_event">New Event</string>
+    <string name="new_chat">New Message</string>
+    <string name="sign_out">Sign Out</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "SprintDock",
+  "description": "Real-time team collaboration, sprint task tracking, direct messaging, shared calendars, and Google Drive media documentation for small software teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

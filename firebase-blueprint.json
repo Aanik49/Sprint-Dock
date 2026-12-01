@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, role, and notification/offline preferences isolated per authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID" },
+        "displayName": { "type": "string", "description": "User full name" },
+        "email": { "type": "string", "description": "Google account email (PII, owner-only)" },
+        "photoUrl": { "type": "string", "description": "Profile picture URL" },
+        "role": { "type": "string", "enum": ["Game Dev", "Android Dev", "Artist", "QA", "Team Lead", "CEO", "CTO"], "description": "Member category governing task status transitions and permissions" },
+        "workspaceAdmin": { "type": "boolean", "description": "Workspace admin authority (default true for anik.nwu@gmail.com; toggleable only by admins)" },
+        "activeTeamId": { "type": "string", "description": "Currently active team workspace ID" },
+        "emailNotificationsEnabled": { "type": "boolean", "description": "Email alert preference for deadlines and task updates" },
+        "deviceNotificationsEnabled": { "type": "boolean", "description": "Device push notification preference" },
+        "deadlineReminderHours": { "type": "integer", "description": "Hours before deadline to notify (1-168)" },
+        "notifyOnTaskUpdates": { "type": "boolean", "description": "Alert when tasks change status or gain attachments" },
+        "notifyOnDirectMessages": { "type": "boolean", "description": "Alert on new direct messages" },
+        "offlineModePreferred": { "type": "boolean", "description": "User preference for offline sync mode" },
+        "driveRootFolderId": { "type": "string", "description": "Google Drive SprintDock root folder ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "role",
+        "workspaceAdmin",
+        "activeTeamId",
+        "emailNotificationsEnabled",
+        "deviceNotificationsEnabled",
+        "deadlineReminderHours",
+        "notifyOnTaskUpdates",
+        "notifyOnDirectMessages",
+        "offlineModePreferred",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Team": {
+      "title": "Team",
+      "description": "Small software development team workspace (up to 15 members).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Team display name" },
+        "joinCode": { "type": "string", "description": "Invite code for teammates to join" },
+        "ownerId": { "type": "string", "description": "Creator UID" },
+        "memberUids": { "type": "array", "description": "Bounded list of up to 15 member UIDs" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["name", "joinCode", "ownerId", "memberUids", "createdAt", "updatedAt"]
+    },
+    "TeamInvite": {
+      "title": "TeamInvite",
+      "description": "Exact-key invite lookup document mapping a join code to a team workspace.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string", "description": "Target team document ID" },
+        "teamName": { "type": "string", "description": "Target team display name" },
+        "ownerId": { "type": "string", "description": "Team creator UID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["teamId", "teamName", "ownerId", "createdAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Workspace team member card (no private PII) for sharing lists, assigning tasks, and direct messaging.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Member Firebase UID" },
+        "teamId": { "type": "string", "description": "Parent team ID" },
+        "displayName": { "type": "string", "description": "Display name" },
+        "photoUrl": { "type": "string", "description": "Avatar photo URL" },
+        "role": { "type": "string", "enum": ["Game Dev", "Android Dev", "Artist", "QA", "Team Lead", "CEO", "CTO"], "description": "Member category" },
+        "authorityLabel": { "type": "string", "enum": ["Admin", "Member"], "description": "Workspace authority badge" },
+        "workspaceAdmin": { "type": "boolean", "description": "Whether member has workspace Admin authority" },
+        "defaultAdmin": { "type": "boolean", "description": "True only for default permanent admin anik.nwu@gmail.com" },
+        "memberUids": { "type": "array", "description": "Denormalized team member UIDs (max 15)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "teamId", "displayName", "role", "authorityLabel", "workspaceAdmin", "defaultAdmin", "memberUids", "createdAt", "updatedAt"]
+    },
+    "TaskList": {
+      "title": "TaskList",
+      "description": "Project sprint / to-do list with auto-generated unique code, shared members, and authority type.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "codeNumber": { "type": "string", "description": "Auto-generated unique list code e.g. SD-4821" },
+        "title": { "type": "string" },
+        "projectName": { "type": "string" },
+        "sprintName": { "type": "string" },
+        "sprintGoal": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "authorityType": { "type": "string", "enum": ["ADMIN", "EDITOR", "CONTRIBUTOR", "VIEWER"] },
+        "memberUids": { "type": "array", "description": "Owner + shared member UIDs (max 15)" },
+        "sharedMemberNames": { "type": "array", "description": "Display names of shared members (max 15)" },
+        "driveFolderId": { "type": "string" },
+        "driveFolderUrl": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "dueDateMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "teamId",
+        "codeNumber",
+        "title",
+        "projectName",
+        "sprintName",
+        "ownerId",
+        "ownerName",
+        "authorityType",
+        "memberUids",
+        "sharedMemberNames",
+        "archived",
+        "dueDateMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SprintTask": {
+      "title": "SprintTask",
+      "description": "Individual task inside a shared project list with Drive folder link and real-time status tracking.",
+      "type": "object",
+      "properties": {
+        "listId": { "type": "string" },
+        "listCode": { "type": "string" },
+        "projectName": { "type": "string" },
+        "taskCode": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["TODO", "IN_PROGRESS", "IN_REVIEW", "DONE"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+        "storyPoints": { "type": "integer" },
+        "creatorId": { "type": "string" },
+        "assigneeId": { "type": "string" },
+        "assigneeName": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "listAuthorityType": { "type": "string", "enum": ["ADMIN", "EDITOR", "CONTRIBUTOR", "VIEWER"] },
+        "listOwnerId": { "type": "string" },
+        "driveFolderId": { "type": "string" },
+        "driveFolderUrl": { "type": "string" },
+        "attachmentsCount": { "type": "integer" },
+        "lastBugSeverity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "lastQaNote": { "type": "string" },
+        "openBugsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "listId",
+        "listCode",
+        "projectName",
+        "taskCode",
+        "title",
+        "description",
+        "status",
+        "priority",
+        "storyPoints",
+        "creatorId",
+        "dueDateMillis",
+        "memberUids",
+        "listAuthorityType",
+        "listOwnerId",
+        "attachmentsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskAttachment": {
+      "title": "TaskAttachment",
+      "description": "Image or video documentation stored in Google Drive for a specific task.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "uploadedByUid": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["IMAGE", "VIDEO"] },
+        "mimeType": { "type": "string" },
+        "driveFileId": { "type": "string" },
+        "driveFolderId": { "type": "string" },
+        "driveWebViewLink": { "type": "string" },
+        "driveThumbnailUrl": { "type": "string" },
+        "localUriString": { "type": "string" },
+        "syncStatus": { "type": "string", "enum": ["SYNCED", "PENDING_UPLOAD", "LOCAL_ONLY"] },
+        "fileSizeBytes": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "taskId",
+        "uploadedByUid",
+        "uploadedByName",
+        "fileName",
+        "mediaType",
+        "mimeType",
+        "driveFileId",
+        "driveFolderId",
+        "driveWebViewLink",
+        "driveThumbnailUrl",
+        "syncStatus",
+        "fileSizeBytes",
+        "memberUids",
+        "createdAt"
+      ]
+    },
+    "QaBugReport": {
+      "title": "QaBugReport",
+      "description": "QA bug reproduction log with severity, repro steps, optional annotated Drive screenshot/video link, and Request Changes flag.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string" },
+        "taskCode": { "type": "string" },
+        "reporterUid": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "reporterRole": { "type": "string" },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"] },
+        "summary": { "type": "string" },
+        "reproSteps": { "type": "string" },
+        "requestedChanges": { "type": "boolean" },
+        "resolved": { "type": "boolean" },
+        "attachmentName": { "type": "string" },
+        "attachmentDriveLink": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "taskId",
+        "taskCode",
+        "reporterUid",
+        "reporterName",
+        "reporterRole",
+        "severity",
+        "summary",
+        "reproSteps",
+        "requestedChanges",
+        "resolved",
+        "memberUids",
+        "createdAt"
+      ]
+    },
+    "DirectThread": {
+      "title": "DirectThread",
+      "description": "Direct message or team channel thread for real-time messaging.",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "title": { "type": "string" },
+        "threadType": { "type": "string", "enum": ["DIRECT", "GROUP"] },
+        "creatorId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberNames": { "type": "array" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageSenderName": { "type": "string" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "teamId",
+        "title",
+        "threadType",
+        "creatorId",
+        "memberUids",
+        "memberNames",
+        "lastMessageText",
+        "lastMessageSenderName",
+        "lastMessageAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Message inside a direct or team messaging thread.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string" },
+        "text": { "type": "string" },
+        "relatedTaskCode": { "type": "string" },
+        "mentionedUids": { "type": "array", "description": "UIDs of teammates mentioned via @Name" },
+        "linkedTaskCodes": { "type": "array", "description": "Task codes linked via #TASK-CODE" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "threadId",
+        "senderId",
+        "senderName",
+        "senderRole",
+        "text",
+        "memberUids",
+        "createdAt"
+      ]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Shared project calendar event (sprint deadline, standup, review, release, milestone).",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "projectName": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["SPRINT_DEADLINE", "STANDUP", "RELEASE", "REVIEW", "MILESTONE"] },
+        "startTimeMillis": { "type": "integer" },
+        "endTimeMillis": { "type": "integer" },
+        "relatedListCode": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "creatorName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "teamId",
+        "title",
+        "description",
+        "projectName",
+        "eventType",
+        "startTimeMillis",
+        "endTimeMillis",
+        "creatorId",
+        "creatorName",
+        "memberUids",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private per-user profile, role, email PII, and notification/offline preferences."
+    },
+    "/teams/{teamId}": {
+      "schema": { "$ref": "#/entities/Team" },
+      "description": "Small software development team workspace (up to 15 members)."
+    },
+    "/team_invites/{joinCode}": {
+      "schema": { "$ref": "#/entities/TeamInvite" },
+      "description": "Exact-code invite lookup document for joining a team."
+    },
+    "/team_members/{memberDocId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Team member directory cards scoped to workspace members."
+    },
+    "/task_lists/{listId}": {
+      "schema": { "$ref": "#/entities/TaskList" },
+      "description": "Shared sprint/project to-do lists with unique auto-generated codes and authority levels."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/SprintTask" },
+      "description": "Real-time sprint tasks scoped to authorized list members."
+    },
+    "/tasks/{taskId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/TaskAttachment" },
+      "description": "Google Drive image and video attachments for a task."
+    },
+    "/tasks/{taskId}/bug_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/QaBugReport" },
+      "description": "QA bug reproduction reports, severity ratings, and Request Changes records for a task."
+    },
+    "/dm_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/DirectThread" },
+      "description": "Direct messaging and team channel threads."
+    },
+    "/dm_threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Real-time chat messages within a thread."
+    },
+    "/calendar_events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Shared project calendar events and sprint deadlines."
+    }
+  }
+}
