@@ -24,6 +24,25 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           fi
 
+      - name: Restore google-services.json from GitHub Secret (if configured)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            TRIMMED="$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed 's/^[[:space:]]*//')"
+            case "$TRIMMED" in
+              \{*)
+                printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+                ;;
+              *)
+                printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+                ;;
+            esac
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          elif [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing (AI Studio omits it on GitHub push). Add app/google-services.json or set the GOOGLE_SERVICES_JSON GitHub secret so Google Sign-In & Firestore work in the APK."
+          fi
+
       - name: Restore debug keystore
         run: |
           if [ -f debug.keystore.base64 ]; then
