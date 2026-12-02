@@ -24,24 +24,43 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           fi
 
-      - name: Restore google-services.json from GitHub Secret (if configured)
+      - name: Restore & validate app/google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            TRIMMED="$(printf '%s' "$GOOGLE_SERVICES_JSON" | sed 's/^[[:space:]]*//')"
-            case "$TRIMMED" in
-              \{*)
-                printf '%s\n' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-                ;;
-              *)
-                printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
-                ;;
-            esac
-            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
-          elif [ ! -f app/google-services.json ]; then
-            echo "::warning::app/google-services.json is missing (AI Studio omits it on GitHub push). Add app/google-services.json or set the GOOGLE_SERVICES_JSON GitHub secret so Google Sign-In & Firestore work in the APK."
-          fi
+          python3 - <<'PY'
+          import base64, json, os, sys
+
+          secret = os.environ.get("GOOGLE_SERVICES_JSON", "").strip().lstrip("\ufeff")
+          target = "app/google-services.json"
+
+          if secret:
+              if secret.startswith("{"):
+                  raw = secret
+              else:
+                  raw = base64.b64decode(secret).decode("utf-8").strip().lstrip("\ufeff")
+              parsed = json.loads(raw)
+              with open(target, "w", encoding="utf-8") as f:
+                  json.dump(parsed, f, indent=2)
+              print("Restored valid app/google-services.json from GOOGLE_SERVICES_JSON secret.")
+          elif os.path.exists(target):
+              with open(target, "r", encoding="utf-8") as f:
+                  parsed = json.load(f)
+              print("Using committed app/google-services.json.")
+          else:
+              print("::error::Missing app/google-services.json! AI Studio omits it when pushing to GitHub, which causes the APK to crash on launch without Firebase config. Copy app/google-services.json from AI Studio -> Settings > Secrets and variables > Actions > New repository secret named GOOGLE_SERVICES_JSON, then re-run this workflow.")
+              sys.exit(1)
+
+          clients = parsed.get("client", [])
+          matched = any(
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.aistudio.sprintdock.vrkxpm"
+              for c in clients
+          )
+          if not matched:
+              print("::error::app/google-services.json does not contain package_name com.aistudio.sprintdock.vrkxpm. Copy the full app/google-services.json from AI Studio into the GOOGLE_SERVICES_JSON GitHub secret.")
+              sys.exit(1)
+          print("Verified Firebase Android client for com.aistudio.sprintdock.vrkxpm.")
+          PY
 
       - name: Restore debug keystore
         run: |
